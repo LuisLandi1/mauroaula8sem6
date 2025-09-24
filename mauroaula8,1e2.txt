@@ -1,0 +1,178 @@
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'perguntas.dart';
+
+void main() {
+  runApp(const Perguntas());
+}
+
+class Perguntas extends StatefulWidget {
+  const Perguntas({super.key});
+
+  @override
+  State<Perguntas> createState() => _PerguntasState();
+}
+
+class _PerguntasState extends State<Perguntas> {
+  List<Widget> resultado = [];
+  int numeroPergunta = 0;
+
+  List perguntas = [
+    Pergunta(t: 'Qual é a capital da França', r: 'Madrid', c: false),
+    Pergunta(
+        t: 'Quem escreveu "Dom Quixote"?', r: 'Miguel de Cervantes', c: true),
+    Pergunta(
+        t: 'Qual é o maior planeta do sistema solar?', r: 'Terra', c: false),
+    Pergunta(t: 'Em que ano ocorreu a Revolução Francesa?', r: '1789', c: true),
+    Pergunta(t: 'Quem pintou a Mona Lisa?', r: 'Claude Monet', c: false),
+    Pergunta(
+        t: 'Qual é o rio mais longo do mundo?', r: 'Rio Amazonas', c: true),
+    Pergunta(
+        t: 'Quem foi o primeiro presidente dos Estados Unidos?',
+        r: 'Thomas Jefferson',
+        c: false),
+    Pergunta(t: 'Qual é o país mais populoso do mundo?', r: 'Índia', c: true),
+    Pergunta(t: 'Qual é a fórmula química da água?', r: 'O2', c: false),
+    Pergunta(
+        t: 'Quem é conhecido como o "Pai da Física"?',
+        r: 'Isaac Newton',
+        c: true),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadState();
+  }
+
+  // Carregar o estado salvo
+  Future<void> _loadState() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      numeroPergunta = prefs.getInt('numeroPergunta') ?? 0;
+      List<String>? savedResults = prefs.getStringList('resultado');
+      if (savedResults != null) {
+        resultado = savedResults.map((e) {
+          return e == 'true'
+              ? const Icon(Icons.check, color: Colors.green)
+              : const Icon(Icons.close, color: Colors.red);
+        }).toList();
+      }
+    });
+  }
+
+  // Salvar o estado atual
+  Future<void> _saveState() async {
+    final prefs = await SharedPreferences.getInstance();
+    List<String> savedResults = resultado.map((e) {
+      return e is Icon && e.icon == Icons.check ? 'true' : 'false';
+    }).toList();
+
+    await prefs.setInt('numeroPergunta', numeroPergunta);
+    await prefs.setStringList('resultado', savedResults);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      home: Scaffold(
+        body: Center(
+          child: Column(
+            children: [
+              Expanded(
+                flex: 3,
+                child: Center(
+                  child: Text(
+                    perguntas[numeroPergunta].texto,
+                    style:
+                        const TextStyle(fontFamily: 'Quicksand', fontSize: 32),
+                  ),
+                ),
+              ),
+              Expanded(
+                flex: 1,
+                child: Text(
+                  'R. ${perguntas[numeroPergunta].resposta}',
+                  style: const TextStyle(fontFamily: 'Quicksand', fontSize: 28),
+                ),
+              ),
+              TextButton(
+                onPressed: () {
+                  setState(() {
+                    if (perguntas[numeroPergunta].correta == true) {
+                      resultado.add(
+                        const Icon(
+                          Icons.check,
+                          color: Colors.green,
+                        ),
+                      );
+                    } else {
+                      resultado.add(
+                        const Icon(
+                          Icons.close,
+                          color: Colors.red,
+                        ),
+                      );
+                    }
+                    if (numeroPergunta < perguntas.length - 1) {
+                      numeroPergunta++;
+                    }
+                  });
+                  _saveState(); // Salva o estado
+                },
+                style: TextButton.styleFrom(
+                  backgroundColor: Colors.green,
+                  foregroundColor: Colors.white,
+                  minimumSize: Size(200, 60),
+                ),
+                child: const Text(
+                  'SIM',
+                  style: TextStyle(fontFamily: 'Quicksand', fontSize: 22),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(18.0),
+                child: TextButton(
+                    onPressed: () {
+                      setState(() {
+                        if (perguntas[numeroPergunta].correta == false) {
+                          resultado.add(
+                            const Icon(
+                              Icons.check,
+                              color: Colors.green,
+                            ),
+                          );
+                        } else {
+                          resultado.add(
+                            const Icon(
+                              Icons.close,
+                              color: Colors.red,
+                            ),
+                          );
+                        }
+                        if (numeroPergunta < perguntas.length - 1) {
+                          numeroPergunta++;
+                        }
+                      });
+                      _saveState(); // Salva o estado
+                    },
+                    style: TextButton.styleFrom(
+                      backgroundColor: Colors.red,
+                      foregroundColor: Colors.white,
+                      minimumSize: Size(200, 60),
+                    ),
+                    child: const Text(
+                      'NÃO',
+                      style: TextStyle(fontFamily: 'Quicksand', fontSize: 22),
+                    )),
+              ),
+              Row(
+                children: resultado,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,133 @@
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  runApp(const TabuadaApp());
+}
+
+class TabuadaApp extends StatefulWidget {
+  const TabuadaApp({super.key});
+
+  @override
+  State<TabuadaApp> createState() => _TabuadaAppState();
+}
+
+class _TabuadaAppState extends State<TabuadaApp> {
+  int numeroTabuada = 1; // Iniciar com a tabuada do 1
+  int contadorAcertos = 0; // Contador de acertos
+  String respostaUsuario = '';
+  final TextEditingController _controller = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadState();
+  }
+
+  // Carregar o estado salvo (número da tabuada e acertos)
+  Future<void> _loadState() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      numeroTabuada = prefs.getInt('numeroTabuada') ?? 1;
+      contadorAcertos = prefs.getInt('contadorAcertos') ?? 0;
+    });
+  }
+
+  // Salvar o estado atual (número da tabuada e acertos)
+  Future<void> _saveState() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('numeroTabuada', numeroTabuada);
+    await prefs.setInt('contadorAcertos', contadorAcertos);
+  }
+
+  // Verificar a resposta e avançar para a próxima tabuada
+  void _verificarResposta() {
+    int respostaCorreta = numeroTabuada * (contadorAcertos + 1);
+    if (int.tryParse(respostaUsuario) == respostaCorreta) {
+      setState(() {
+        contadorAcertos++;
+        _controller.clear();
+        if (contadorAcertos == 10) {
+          if (numeroTabuada < 10) {
+            numeroTabuada++;
+            contadorAcertos = 0;
+          }
+        }
+      });
+      _saveState(); // Salva o estado após cada acerto
+    } else {
+      // Se a resposta estiver errada, apenas limpar a resposta e tentar novamente
+      setState(() {
+        _controller.clear();
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    int resultado = numeroTabuada * (contadorAcertos + 1);
+
+    return MaterialApp(
+      home: Scaffold(
+        appBar: AppBar(
+          title: const Text('App de Treinamento de Tabuada'),
+        ),
+        body: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  'Qual é o resultado de ${numeroTabuada} x ${contadorAcertos + 1}?',
+                  style: const TextStyle(
+                      fontSize: 24, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 20),
+                TextField(
+                  controller: _controller,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Digite sua resposta',
+                    border: OutlineInputBorder(),
+                  ),
+                  onChanged: (value) {
+                    setState(() {
+                      respostaUsuario = value;
+                    });
+                  },
+                ),
+                const SizedBox(height: 20),
+                ElevatedButton(
+                  onPressed: _verificarResposta,
+                  child: const Text(
+                    'Verificar',
+                    style: TextStyle(fontSize: 18),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                if (respostaUsuario.isNotEmpty)
+                  Text(
+                    'Sua resposta: $respostaUsuario',
+                    style: const TextStyle(fontSize: 20, color: Colors.blue),
+                  ),
+                const SizedBox(height: 20),
+                if (contadorAcertos == 10 && numeroTabuada < 10)
+                  Text(
+                    'Parabéns! Você completou a tabuada do $numeroTabuada.\nAgora, vamos para a próxima tabuada!',
+                    style: const TextStyle(fontSize: 20, color: Colors.green),
+                    textAlign: TextAlign.center,
+                  ),
+                if (contadorAcertos < 10 && numeroTabuada <= 10)
+                  Text(
+                    'Você acertou $contadorAcertos de 10!',
+                    style: const TextStyle(fontSize: 18, color: Colors.green),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
